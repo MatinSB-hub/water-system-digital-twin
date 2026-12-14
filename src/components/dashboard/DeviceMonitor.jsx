@@ -1,8 +1,3 @@
-import { useDevice } from "../../hooks/useDevice";
-import { useDeviceTelemetry } from "../../hooks/useDeviceTelemetry";
-
-const DEVICE_ID = 84;
-const FALLBACK_SERIAL = "WM5-FFCP4P";
 
 const connectionLabels = {
   connected: "Connected",
@@ -30,22 +25,15 @@ function Metric({ label, value, unit }) {
   );
 }
 
-function DeviceMonitor() {
-  const {
-    data: device,
-    isLoading,
-    isError,
-    error,
-  } = useDevice(DEVICE_ID);
-
-  const serial = device?.serial || FALLBACK_SERIAL;
-
-  const {
-    telemetry,
-    deviceStatus,
-    connectionState,
-  } = useDeviceTelemetry(serial);
-
+export default function DeviceMonitor({
+  device,
+  isLoading,
+  isError,
+  error,
+  telemetry,
+  deviceStatus,
+  connectionState,
+}) {
   const isConnected = connectionState === "connected";
 
   const status =
@@ -54,9 +42,8 @@ function DeviceMonitor() {
     "--";
 
   return (
-    <div className="absolute left-5 top-30 z-20 w-[340px] max-w-[calc(100vw-40px)] rounded-2xl border border-white/10 bg-slate-950/90 p-4 shadow-2xl backdrop-blur-xl">
+    <div className="absolute left-5 top-5 z-20 w-[340px] max-w-[calc(100vw-40px)] rounded-2xl border border-white/10 bg-slate-950/90 p-4 shadow-2xl backdrop-blur-xl">
 
-      {/* Header */}
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs tracking-widest text-slate-500">
@@ -78,12 +65,11 @@ function DeviceMonitor() {
           />
 
           <span className="text-xs text-slate-300">
-            {connectionLabels[connectionState]}
+            {connectionLabels[connectionState] || "Unknown"}
           </span>
         </div>
       </div>
 
-      {/* Device Information */}
       <div className="mt-4 space-y-3 border-t border-white/10 pt-4">
 
         {isLoading ? (
@@ -119,7 +105,7 @@ function DeviceMonitor() {
                 </p>
 
                 <p className="mt-1 text-sm text-white">
-                  {device?.id ?? DEVICE_ID}
+                  {device?.id ?? "--"}
                 </p>
               </div>
 
@@ -140,14 +126,13 @@ function DeviceMonitor() {
               </p>
 
               <p className="mt-1 text-sm text-white">
-                {serial}
+                {device?.serial || "--"}
               </p>
             </div>
           </>
         )}
       </div>
 
-      {/* Telemetry */}
       <div className="mt-4 border-t border-white/10 pt-4">
         <div className="mb-3 flex items-center justify-between">
           <p className="text-xs font-medium tracking-wider text-slate-400">
@@ -185,7 +170,6 @@ function DeviceMonitor() {
         </div>
       </div>
 
-      {/* Footer */}
       <div className="mt-4 space-y-2 border-t border-white/10 pt-3">
         <div className="flex items-center justify-between">
           <span className="text-xs text-slate-500">
@@ -216,9 +200,7 @@ function DeviceMonitor() {
 
           <span className="text-xs text-slate-300">
             {telemetry?.receivedAt
-              ? new Date(
-                  telemetry.receivedAt
-                ).toLocaleTimeString()
+              ? new Date(telemetry.receivedAt).toLocaleTimeString()
               : "--"}
           </span>
         </div>
@@ -226,5 +208,3 @@ function DeviceMonitor() {
     </div>
   );
 }
-
-export default DeviceMonitor;
