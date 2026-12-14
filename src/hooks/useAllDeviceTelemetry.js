@@ -1,8 +1,8 @@
-
 import { useEffect, useState } from "react";
 import { useMqtt } from "../providers/MqttProvider";
 
 const MAX_HISTORY = 60;
+const TARGET_SERIAL = "WM5-NY5C7A";
 const TELEMETRY_TOPIC = "fleet/+/telemetry";
 
 export default function useAllDeviceTelemetry() {
@@ -14,80 +14,53 @@ export default function useAllDeviceTelemetry() {
   });
 
   useEffect(() => {
-    if (
-      !client ||
-      !client.connected ||
-      connectionState !== "connected"
-    ) {
+    if (!client || !client.connected || connectionState !== "connected") {
       return;
     }
 
     const handleMessage = (topic, payload) => {
       try {
-        const match = topic.match(
-          /^fleet\/([^/]+)\/telemetry$/
-        );
+        const match = topic.match(/^fleet\/([^/]+)\/telemetry$/);
 
-        if (!match) return;
+        if (!match || match[1] !== TARGET_SERIAL) return;
 
-        const serial = match[1];
         const message = JSON.parse(payload.toString());
-
-        if (message.type !== "water_meter") return;
-
         const metrics = message.metrics ?? message;
 
         const flow = Number(metrics.flow_lpm);
         const pressure = Number(metrics.pressure_bar);
         const totalLiters = Number(metrics.total_liters);
 
-        if (
-          !Number.isFinite(flow) ||
-          !Number.isFinite(pressure)
-        ) {
+        if (!Number.isFinite(flow) || !Number.isFinite(pressure)) {
           return;
         }
 
-        const recordedAt = Date.parse(message.recorded_at);
-        const timestamp = Number.isFinite(recordedAt)
-          ? recordedAt
-          : Date.now();
+        const parsedTime = Date.parse(message.recorded_at);
+        const timestamp = Number.isFinite(parsedTime) ? parsedTime : Date.now();
 
         const newPoint = {
           timestamp,
-          time: new Date(timestamp).toLocaleTimeString(
-            "en-US",
-            {
-              hour: "2-digit",
-              minute: "2-digit",
-              second: "2-digit",
-            }
-          ),
+          time: new Date(timestamp).toLocaleTimeString(),
           flow,
           pressure,
-          totalLiters: Number.isFinite(totalLiters)
-            ? totalLiters
-            : null,
+          totalLiters: Number.isFinite(totalLiters) ? totalLiters : null,
         };
 
         setFeed((previous) => {
-          const previousHistory =
-            previous.historyBySerial[serial] ?? [];
+          const oldHistory = previous.historyBySerial[TARGET_SERIAL] ?? [];
 
-          const updatedHistory = [
-            ...previousHistory,
-            newPoint,
-          ].slice(-MAX_HISTORY);
+          const newHistory = [...oldHistory, newPoint].slice(-MAX_HISTORY);
+
+          console.log(`📊 ${TARGET_SERIAL} - Updated History:`, newHistory);
 
           return {
             historyBySerial: {
               ...previous.historyBySerial,
-              [serial]: updatedHistory,
+              [TARGET_SERIAL]: newHistory,
             },
-            latestSerial: serial,
+            latestSerial: TARGET_SERIAL,
           };
         });
-
       } catch (error) {
         console.error("Telemetry parsing error:", error);
       }
@@ -99,7 +72,7 @@ export default function useAllDeviceTelemetry() {
       if (error) {
         console.error("Telemetry subscribe error:", error);
       } else {
-        console.info("Telemetry subscription ready");
+        console.info(`Subscribed to ${TELEMETRY_TOPIC}`);
       }
     });
 
