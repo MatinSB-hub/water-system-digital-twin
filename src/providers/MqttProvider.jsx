@@ -1,4 +1,9 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 
 import mqtt from "mqtt";
 
@@ -6,7 +11,8 @@ const MqttContext = createContext(null);
 
 export const MqttProvider = ({ children }) => {
   const [client, setClient] = useState(null);
-  const [connectionState, setConnectionState] = useState("disconnected");
+  const [connectionState, setConnectionState] =
+    useState("connecting");
 
   useEffect(() => {
     const brokerUrl = import.meta.env.VITE_MQTT_URL;
@@ -16,55 +22,66 @@ export const MqttProvider = ({ children }) => {
       return;
     }
 
-    setConnectionState("connecting");
+    console.info("MQTT: starting connection...");
 
     const mqttClient = mqtt.connect(brokerUrl, {
-      username: import.meta.env.VITE_MQTT_USERNAME || undefined,
-      password: import.meta.env.VITE_MQTT_PASSWORD || undefined,
-
-      clientId: `water-dashboard-${Math.random().toString(16).slice(2, 10)}`,
+      protocolVersion: 5,
 
       clean: true,
-      connectTimeout: 10000,
-      reconnectPeriod: 3000,
+      connectTimeout: 15000,
+      reconnectPeriod: 5000,
       keepalive: 30,
+
+      clientId: `water-dashboard-${Math.random()
+        .toString(16)
+        .slice(2, 10)}`,
     });
 
-    mqttClient.on("connect", () => {
+    const handleConnect = (packet) => {
+      console.info("MQTT: connected successfully", packet);
       setConnectionState("connected");
-    });
+    };
 
-    mqttClient.on("reconnect", () => {
+    const handleReconnect = () => {
+      console.info("MQTT: reconnecting...");
       setConnectionState("reconnecting");
-    });
+    };
 
-    mqttClient.on("offline", () => {
+    const handleOffline = () => {
+      console.warn("MQTT: client is offline");
       setConnectionState("disconnected");
-    });
+    };
 
-    mqttClient.on("close", () => {
+    const handleClose = () => {
+      console.warn("MQTT: connection closed");
       setConnectionState("disconnected");
-    });
+    };
 
-    mqttClient.on("error", (error) => {
-      console.error("MQTT connection error:", error);
-    });
+    const handleError = (error) => {
+      console.error("MQTT ERROR:", error);
+    };
+
+    mqttClient.on("connect", handleConnect);
+    mqttClient.on("reconnect", handleReconnect);
+    mqttClient.on("offline", handleOffline);
+    mqttClient.on("close", handleClose);
+    mqttClient.on("error", handleError);
 
     setClient(mqttClient);
 
     return () => {
+      mqttClient.removeListener("connect", handleConnect);
+      mqttClient.removeListener("reconnect", handleReconnect);
+      mqttClient.removeListener("offline", handleOffline);
+      mqttClient.removeListener("close", handleClose);
+      mqttClient.removeListener("error", handleError);
+
       mqttClient.end(true);
-      setClient(null);
     };
   }, []);
 
   return (
-    <MqttContext.Provider
-      value={{
-        client,
-        connectionState,
-      }}
-    >
+    <MqttContext.Provider value={{ client, connectionState }}>
       {children}
     </MqttContext.Provider>
   );
