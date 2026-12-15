@@ -1,9 +1,4 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-} from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 
 import mqtt from "mqtt";
 
@@ -11,8 +6,7 @@ const MqttContext = createContext(null);
 
 export const MqttProvider = ({ children }) => {
   const [client, setClient] = useState(null);
-  const [connectionState, setConnectionState] =
-    useState("connecting");
+  const [connectionState, setConnectionState] = useState("connecting");
 
   useEffect(() => {
     const brokerUrl = import.meta.env.VITE_MQTT_URL;
@@ -25,16 +19,13 @@ export const MqttProvider = ({ children }) => {
     console.info("MQTT: starting connection...");
 
     const mqttClient = mqtt.connect(brokerUrl, {
-      protocolVersion: 5,
-
+      protocolVersion: 4, // MQTT 3.1.1
       clean: true,
-      connectTimeout: 15000,
+      connectTimeout: 30000,
       reconnectPeriod: 5000,
-      keepalive: 30,
+      keepalive: 60,
 
-      clientId: `water-dashboard-${Math.random()
-        .toString(16)
-        .slice(2, 10)}`,
+      clientId: `water-dashboard-${Math.random().toString(16).slice(2, 10)}`,
     });
 
     const handleConnect = (packet) => {
@@ -61,11 +52,25 @@ export const MqttProvider = ({ children }) => {
       console.error("MQTT ERROR:", error);
     };
 
+    const handlePacketSend = (packet) => {
+      if (packet.cmd === "pingreq") {
+        console.info("MQTT: PINGREQ sent");
+      }
+    };
+
+    const handlePacketReceive = (packet) => {
+      if (packet.cmd === "pingresp") {
+        console.info("MQTT: PINGRESP received");
+      }
+    };
+
     mqttClient.on("connect", handleConnect);
     mqttClient.on("reconnect", handleReconnect);
     mqttClient.on("offline", handleOffline);
     mqttClient.on("close", handleClose);
     mqttClient.on("error", handleError);
+    mqttClient.on("packetsend", handlePacketSend);
+    mqttClient.on("packetreceive", handlePacketReceive);
 
     setClient(mqttClient);
 
@@ -75,6 +80,8 @@ export const MqttProvider = ({ children }) => {
       mqttClient.removeListener("offline", handleOffline);
       mqttClient.removeListener("close", handleClose);
       mqttClient.removeListener("error", handleError);
+      mqttClient.removeListener("packetsend", handlePacketSend);
+      mqttClient.removeListener("packetreceive", handlePacketReceive);
 
       mqttClient.end(true);
     };

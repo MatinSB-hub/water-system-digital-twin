@@ -10,7 +10,7 @@ import {
 
 function ChartCard({ title, data, dataKey, unit }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-slate-900/90 p-4">
+    <div className="rounded-xl border border-white/10 bg-slate-900/90 p-4 ">
       <h3 className="mb-4 text-sm font-semibold text-slate-200">{title}</h3>
 
       <div className="h-48">
@@ -69,7 +69,7 @@ export default function TelemetryCharts({ history = [], serial }) {
   const latest = history[history.length - 1];
 
   return (
-    <section className="w-full rounded-2xl border border-white/10 bg-slate-950/95 p-3 text-white shadow-2xl backdrop-blur-xl sm:p-4">
+    <section className="w-full rounded-2xl border border-white/10 bg-slate-950/15 p-3 text-white shadow-2xl backdrop-blur-xl sm:p-4">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-lg font-bold">Water Telemetry</h2>

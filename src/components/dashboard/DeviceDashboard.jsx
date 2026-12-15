@@ -92,7 +92,7 @@ export default function DeviceDashboard() {
 
       {/* Telemetry Charts */}
       {showCharts && (
-        <div className="fixed bottom-5 right-5 z-30 w-[min(760px,calc(100vw-2.5rem))] max-h-[65vh] overflow-y-auto rounded-2xl">
+        <div className="fixed bottom-5 right-5 z-30 w-[min(760px,calc(100vw-2.5rem))] max-h-[65vh] overflow-y-auto rounded-2xl scrollbar-none">
           <TelemetryCharts
             history={chartHistory}
             serial={latestSerial}
